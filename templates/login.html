@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+
+{% block title %}Log in — Lumina{% endblock %}
+
+{% block layout %}
+<div class="auth-page">
+  <div class="auth-shell">
+    <section class="auth-showcase">
+      <div class="auth-brand">
+        <span class="brand-mark"><i class="bi bi-stars"></i></span>
+        <span>Lumina</span>
+      </div>
+
+      <div class="auth-showcase-copy">
+        <h1>Share moments that inspire your circle.</h1>
+        <p>Connect with friends, discover fresh photography, like posts in real time, and join thoughtful conversations.</p>
+      </div>
+
+      <ul class="auth-features">
+        <li><i class="bi bi-check-circle-fill"></i> Fast, responsive photo feed</li>
+        <li><i class="bi bi-check-circle-fill"></i> Live likes, comments &amp; follows</li>
+        <li><i class="bi bi-check-circle-fill"></i> Secure Django authentication</li>
+      </ul>
+    </section>
+
+    <section class="auth-form-panel">
+      <h2>Welcome back</h2>
+      <p class="auth-form-subtitle">Log in to continue exploring Lumina.</p>
+
+      {% if form.non_field_errors %}
+        <div class="form-errors-box">
+          {% for error in form.non_field_errors %}
+            <div>{{ error }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      <form method="post" action="{% url 'login' %}" novalidate>
+        {% csrf_token %}
+        {% if next %}
+          <input type="hidden" name="next" value="{{ next }}">
+        {% endif %}
+
+        <div class="form-group">
+          <label for="{{ form.username.id_for_label }}" class="form-label">Username</label>
+          {{ form.username }}
+          {% if form.username.errors %}
+            <div class="form-error">{{ form.username.errors.0 }}</div>
+          {% endif %}
+        </div>
+
+        <div class="form-group">
+          <label for="{{ form.password.id_for_label }}" class="form-label">Password</label>
+          {{ form.password }}
+          {% if form.password.errors %}
+            <div class="form-error">{{ form.password.errors.0 }}</div>
+          {% endif %}
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-lg btn-block">
+          <i class="bi bi-box-arrow-in-right"></i> Log in
+        </button>
+      </form>
+
+      <p class="auth-switch">
+        New to Lumina? <a href="{% url 'register' %}">Create an account</a>
+      </p>
+    </section>
+  </div>
+</div>
+{% endblock %}

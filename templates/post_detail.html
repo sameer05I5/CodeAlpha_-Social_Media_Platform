@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+
+{% block title %}Post by @{{ post.author.username }} — Lumina{% endblock %}
+
+{% block content %}
+<div class="content-container">
+  <div style="margin-bottom:16px;">
+    <a href="{% url 'home' %}" class="btn btn-secondary btn-sm">
+      <i class="bi bi-arrow-left"></i> Back to Feed
+    </a>
+  </div>
+
+  <article class="detail-card">
+    <div class="detail-media">
+      {% if post.has_image %}
+        <img src="{{ post.image.url }}" alt="Post by {{ post.author.username }}">
+      {% else %}
+        <div class="post-media-placeholder" style="height:100%;">
+          <i class="bi bi-image"></i>
+          <span>Image unavailable</span>
+        </div>
+      {% endif %}
+    </div>
+
+    <div class="detail-sidebar">
+      <header class="detail-header">
+        <div class="post-author">
+          <a href="{% url 'profile' post.author.username %}" class="avatar-ring">
+            <img src="{{ post.author.profile.avatar_url }}" alt="{{ post.author.username }}" class="avatar avatar-sm">
+          </a>
+          <div class="post-author-meta">
+            <a href="{% url 'profile' post.author.username %}" class="post-author-name">{{ post.author.username }}</a>
+            <span class="post-time">{{ post.created_at|date:"M j, Y · g:i A" }}</span>
+          </div>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:6px;">
+          {% if post.author != request.user %}
+            <button type="button"
+                    class="btn btn-sm btn-follow js-follow-btn {% if is_following %}btn-secondary following{% else %}btn-primary{% endif %}"
+                    data-username="{{ post.author.username }}"
+                    data-follow-url="{% url 'toggle_follow' post.author.username %}">
+              {% if is_following %}Following{% else %}Follow{% endif %}
+            </button>
+          {% else %}
+            <div class="post-menu-wrap">
+              <button type="button" class="icon-btn" data-dropdown-toggle="detail-menu-{{ post.id }}" aria-label="Post options">
+                <i class="bi bi-three-dots"></i>
+              </button>
+              <div class="post-dropdown" id="detail-menu-{{ post.id }}">
+                <a href="{% url 'edit_post' post.id %}" class="dropdown-item">
+                  <i class="bi bi-pencil-square"></i> Edit Post
+                </a>
+                <button type="button"
+                        class="dropdown-item danger"
+                        data-confirm-delete
+                        data-delete-url="{% url 'delete_post' post.id %}"
+                        data-delete-title="Delete this post?"
+                        data-delete-message="Your post and all comments will be permanently deleted.">
+                  <i class="bi bi-trash3"></i> Delete Post
+                </button>
+              </div>
+            </div>
+          {% endif %}
+        </div>
+      </header>
+
+      <div class="detail-comments-scroll">
+        {% if post.caption %}
+          <p class="post-caption" style="padding-bottom:12px;border-bottom:1px solid var(--border-subtle);margin-bottom:4px;">
+            <a href="{% url 'profile' post.author.username %}" class="caption-author">{{ post.author.username }}</a>{{ post.caption }}
+          </p>
+        {% endif %}
+
+        <div class="comments-list" data-comments-list="{{ post.id }}">
+          {% for comment in comments %}
+            <div class="comment-item" data-comment-id="{{ comment.id }}">
+              <div class="comment-content">
+                <a href="{% url 'profile' comment.author.username %}" class="comment-author">{{ comment.author.username }}</a>{{ comment.text }}
+                <span class="comment-meta">{{ comment.created_at|timesince }} ago · {{ comment.created_at|date:"M j, Y g:i A" }}</span>
+              </div>
+              {% if comment.author == request.user %}
+                <button type="button"
+                        class="comment-delete-btn js-delete-comment-btn"
+                        data-delete-url="{% url 'delete_comment' comment.id %}"
+                        data-comment-id="{{ comment.id }}"
+                        data-post-id="{{ post.id }}"
+                        title="Delete comment"
+                        aria-label="Delete comment">
+                  <i class="bi bi-trash3"></i>
+                </button>
+              {% endif %}
+            </div>
+          {% empty %}
+            <p class="text-muted js-no-comments" style="font-size:0.88rem;margin:8px 0;">No comments yet. Start the conversation!</p>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="detail-footer">
+        <div class="post-actions" style="margin-bottom:6px;">
+          <div class="post-actions-left">
+            <button type="button"
+                    class="action-btn like-btn js-like-btn {% if is_liked %}liked{% endif %}"
+                    data-post-id="{{ post.id }}"
+                    data-like-url="{% url 'toggle_like' post.id %}"
+                    aria-pressed="{% if is_liked %}true{% else %}false{% endif %}"
+                    aria-label="Like post">
+              <i class="bi {% if is_liked %}bi-heart-fill{% else %}bi-heart{% endif %}"></i>
+            </button>
+            <button type="button" class="action-btn" data-focus-target="detail-comment-input" aria-label="Comment">
+              <i class="bi bi-chat"></i>
+              <span data-comment-count="{{ post.id }}">{{ post.comments_total }}</span>
+            </button>
+          </div>
+          {% if post.author == request.user %}
+            <a href="{% url 'edit_post' post.id %}" class="btn btn-soft btn-sm">
+              <i class="bi bi-pencil-square"></i> Edit
+            </a>
+          {% endif %}
+        </div>
+
+        <div class="post-likes" data-like-count="{{ post.id }}" style="margin-bottom:10px;">
+          {{ post.likes_total }} {% if post.likes_total == 1 %}like{% else %}likes{% endif %}
+        </div>
+
+        <form method="post" action="{% url 'add_comment' post.id %}" class="comment-form js-comment-form" data-post-id="{{ post.id }}">
+          {% csrf_token %}
+          <input type="text"
+                 name="text"
+                 id="detail-comment-input"
+                 class="comment-input"
+                 placeholder="Write a comment..."
+                 maxlength="1000"
+                 autocomplete="off"
+                 required>
+          <button type="submit" class="comment-submit">Post</button>
+        </form>
+      </div>
+    </div>
+  </article>
+</div>
+{% endblock %}

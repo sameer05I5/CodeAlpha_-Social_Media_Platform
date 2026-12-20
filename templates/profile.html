@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+
+{% block title %}@{{ profile_user.username }} — Lumina{% endblock %}
+
+{% block content %}
+<div class="content-container">
+  <section class="profile-header-card">
+    <div class="profile-top">
+      <div class="avatar-ring">
+        <img src="{{ profile.avatar_url }}" alt="{{ profile_user.username }}" class="avatar avatar-xl">
+      </div>
+
+      <div class="profile-info">
+        <div class="profile-title-row">
+          <h1 class="profile-username">@{{ profile_user.username }}</h1>
+          {% if is_own_profile %}
+            <a href="{% url 'edit_profile' %}" class="btn btn-secondary btn-sm">
+              <i class="bi bi-pencil-square"></i> Edit Profile
+            </a>
+            <a href="{% url 'create_post' %}" class="btn btn-primary btn-sm">
+              <i class="bi bi-plus-lg"></i> New Post
+            </a>
+          {% else %}
+            <button type="button"
+                    class="btn btn-sm btn-follow js-follow-btn {% if is_following %}btn-secondary following{% else %}btn-primary{% endif %}"
+                    data-username="{{ profile_user.username }}"
+                    data-follow-url="{% url 'toggle_follow' profile_user.username %}">
+              {% if is_following %}Following{% else %}Follow{% endif %}
+            </button>
+          {% endif %}
+        </div>
+
+        <div class="profile-stats">
+          <div class="stat-item">
+            <strong>{{ posts_count }}</strong>
+            <span>{% if posts_count == 1 %}post{% else %}posts{% endif %}</span>
+          </div>
+          <a href="{% url 'followers' profile_user.username %}" class="stat-item stat-link">
+            <strong data-followers-count="{{ profile_user.username }}">{{ followers_count }}</strong>
+            <span>followers</span>
+          </a>
+          <a href="{% url 'following' profile_user.username %}" class="stat-item stat-link">
+            <strong>{{ following_count }}</strong>
+            <span>following</span>
+          </a>
+        </div>
+
+        <div class="profile-fullname">{{ profile.display_name }}</div>
+        {% if profile.bio %}
+          <p class="profile-bio">{{ profile.bio }}</p>
+        {% elif is_own_profile %}
+          <p class="profile-bio text-muted">No bio yet. Add one in Edit Profile so people can get to know you!</p>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+
+  <div class="section-bar">
+    <h2><i class="bi bi-grid-3x3"></i> Posts</h2>
+    <span class="text-muted" style="font-size:0.86rem;">{{ posts_count }} total</span>
+  </div>
+
+  {% if posts %}
+    <div class="posts-grid">
+      {% for post in posts %}
+        <a href="{% url 'post_detail' post.id %}" class="grid-item" aria-label="View post {{ post.id }}">
+          {% if post.has_image %}
+            <img src="{{ post.image.url }}" alt="{{ post.caption|truncatechars:60 }}" loading="lazy">
+          {% else %}
+            <div class="grid-item-placeholder"><i class="bi bi-image"></i></div>
+          {% endif %}
+          <div class="grid-overlay">
+            <span><i class="bi bi-heart-fill"></i> {{ post.likes_total }}</span>
+            <span><i class="bi bi-chat-fill"></i> {{ post.comments_total }}</span>
+          </div>
+        </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <div class="empty-icon"><i class="bi bi-camera"></i></div>
+      {% if is_own_profile %}
+        <h3>Share your first photo</h3>
+        <p>When you share posts, they will appear here in your profile grid.</p>
+        <a href="{% url 'create_post' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Create Post</a>
+      {% else %}
+        <h3>No posts yet</h3>
+        <p>@{{ profile_user.username }} hasn't shared any posts yet.</p>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+
+{% block title %}Following by @{{ target_user.username }} — Lumina{% endblock %}
+
+{% block content %}
+<div class="content-narrow">
+  <div class="page-header" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+    <div>
+      <h1>Following</h1>
+      <p>People followed by <a href="{% url 'profile' target_user.username %}" class="fw-600 text-gradient">@{{ target_user.username }}</a></p>
+    </div>
+    <a href="{% url 'profile' target_user.username %}" class="btn btn-secondary btn-sm">
+      <i class="bi bi-arrow-left"></i> Back to Profile
+    </a>
+  </div>
+
+  <div class="people-list">
+    {% for item in following_list %}
+      <div class="person-row">
+        <div class="person-info">
+          <a href="{% url 'profile' item.user.username %}">
+            <img src="{{ item.profile.avatar_url }}" alt="{{ item.user.username }}" class="avatar avatar-md">
+          </a>
+          <div class="person-meta">
+            <a href="{% url 'profile' item.user.username %}">@{{ item.user.username }}</a>
+            <span>{{ item.profile.display_name }}{% if item.profile.bio %} · {{ item.profile.bio|truncatechars:60 }}{% endif %}</span>
+          </div>
+        </div>
+
+        {% if item.user != request.user %}
+          <button type="button"
+                  class="btn btn-sm btn-follow js-follow-btn {% if item.is_following %}btn-secondary following{% else %}btn-primary{% endif %}"
+                  data-username="{{ item.user.username }}"
+                  data-follow-url="{% url 'toggle_follow' item.user.username %}">
+            {% if item.is_following %}Following{% else %}Follow{% endif %}
+          </button>
+        {% else %}
+          <span class="btn btn-soft btn-sm" style="cursor:default;">You</span>
+        {% endif %}
+      </div>
+    {% empty %}
+      <div class="empty-state">
+        <div class="empty-icon"><i class="bi bi-person-plus"></i></div>
+        <h3>Not following anyone yet</h3>
+        <p>Discover interesting creators on the Explore page to follow them.</p>
+        <a href="{% url 'explore' %}" class="btn btn-primary"><i class="bi bi-compass"></i> Explore People</a>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

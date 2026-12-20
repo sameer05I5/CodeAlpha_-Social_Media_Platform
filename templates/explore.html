@@ -1,0 +1,113 @@
+{% extends 'base.html' %}
+
+{% block title %}Explore — Lumina{% endblock %}
+
+{% block content %}
+<div class="content-container">
+  <div class="page-header">
+    <h1>Explore</h1>
+    <p>Discover creators and search posts by username or caption.</p>
+  </div>
+
+  <div class="search-bar-card">
+    <form method="get" action="{% url 'explore' %}" class="search-form">
+      <div class="search-input-wrap">
+        <i class="bi bi-search"></i>
+        <input type="search"
+               name="q"
+               value="{{ query }}"
+               class="search-input"
+               placeholder="Search users by username or posts by caption..."
+               aria-label="Search users and posts">
+      </div>
+      <button type="submit" class="btn btn-primary">Search</button>
+      {% if query %}
+        <a href="{% url 'explore' %}" class="btn btn-secondary">Clear</a>
+      {% endif %}
+    </form>
+  </div>
+
+  {% if users_list %}
+    <div class="section-bar">
+      <h2><i class="bi bi-people"></i> {% if query %}Matching Users{% else %}People to Follow{% endif %}</h2>
+      <span class="text-muted" style="font-size:0.86rem;">{{ users_list|length }} shown</span>
+    </div>
+
+    <div class="users-grid">
+      {% for u in users_list %}
+        <div class="user-card">
+          <a href="{% url 'profile' u.username %}" class="avatar-ring">
+            <img src="{{ u.profile.avatar_url }}" alt="{{ u.username }}" class="avatar avatar-lg">
+          </a>
+          <a href="{% url 'profile' u.username %}" class="user-card-name">@{{ u.username }}</a>
+          <span class="user-card-sub">{{ u.profile.display_name }} · {{ u.followers_total }} followers</span>
+          <button type="button"
+                  class="btn btn-sm btn-block btn-follow js-follow-btn {% if u.is_following %}btn-secondary following{% else %}btn-primary{% endif %}"
+                  data-username="{{ u.username }}"
+                  data-follow-url="{% url 'toggle_follow' u.username %}">
+            {% if u.is_following %}Following{% else %}Follow{% endif %}
+          </button>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <div class="section-bar">
+    <h2><i class="bi bi-grid-3x3"></i> {% if query %}Posts matching "{{ query }}"{% else %}Discover Posts{% endif %}</h2>
+    <span class="text-muted" style="font-size:0.86rem;">{{ page_obj.paginator.count }} total</span>
+  </div>
+
+  {% if page_obj.object_list %}
+    <div class="posts-grid">
+      {% for post in page_obj %}
+        <a href="{% url 'post_detail' post.id %}" class="grid-item" aria-label="View post by {{ post.author.username }}">
+          {% if post.has_image %}
+            <img src="{{ post.image.url }}" alt="{{ post.caption|truncatechars:60 }}" loading="lazy">
+          {% else %}
+            <div class="grid-item-placeholder"><i class="bi bi-image"></i></div>
+          {% endif %}
+          <div class="grid-overlay">
+            <span><i class="bi bi-heart-fill"></i> {{ post.likes_total }}</span>
+            <span><i class="bi bi-chat-fill"></i> {{ post.comments_total }}</span>
+          </div>
+        </a>
+      {% endfor %}
+    </div>
+
+    {% if page_obj.has_other_pages %}
+      <nav class="pagination" aria-label="Explore pagination">
+        {% if page_obj.has_previous %}
+          <a href="?{% if query %}q={{ query|urlencode }}&{% endif %}page={{ page_obj.previous_page_number }}" class="page-link">
+            <i class="bi bi-chevron-left"></i>
+          </a>
+        {% else %}
+          <span class="page-link disabled"><i class="bi bi-chevron-left"></i></span>
+        {% endif %}
+
+        {% for num in page_obj.paginator.page_range %}
+          <a href="?{% if query %}q={{ query|urlencode }}&{% endif %}page={{ num }}" class="page-link {% if page_obj.number == num %}active{% endif %}">{{ num }}</a>
+        {% endfor %}
+
+        {% if page_obj.has_next %}
+          <a href="?{% if query %}q={{ query|urlencode }}&{% endif %}page={{ page_obj.next_page_number }}" class="page-link">
+            <i class="bi bi-chevron-right"></i>
+          </a>
+        {% else %}
+          <span class="page-link disabled"><i class="bi bi-chevron-right"></i></span>
+        {% endif %}
+      </nav>
+    {% endif %}
+  {% else %}
+    <div class="empty-state">
+      <div class="empty-icon"><i class="bi bi-search"></i></div>
+      <h3>No posts found</h3>
+      <p>{% if query %}Try a different keyword or browse all posts.{% else %}No posts have been published yet.{% endif %}</p>
+      {% if query %}
+        <a href="{% url 'explore' %}" class="btn btn-secondary">Clear Search</a>
+      {% else %}
+        <a href="{% url 'create_post' %}" class="btn btn-primary">Create First Post</a>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

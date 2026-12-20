@@ -1,0 +1,150 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <title>{% block title %}Lumina{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+  <!-- Toast Notifications -->
+  <div id="toast-container" class="toast-container" aria-live="polite">
+    {% if messages %}
+      {% for message in messages %}
+        <div class="toast toast-{% if message.tags == 'error' %}error{% elif message.tags == 'success' %}success{% elif message.tags == 'warning' %}warning{% else %}info{% endif %}" data-auto-dismiss="true" role="status">
+          <i class="bi {% if message.tags == 'error' %}bi-exclamation-circle-fill{% elif message.tags == 'success' %}bi-check-circle-fill{% elif message.tags == 'warning' %}bi-exclamation-triangle-fill{% else %}bi-info-circle-fill{% endif %} toast-icon"></i>
+          <span class="toast-message">{{ message }}</span>
+          <button type="button" class="toast-close" aria-label="Close notification">
+            <i class="bi bi-x-lg"></i>
+          </button>
+        </div>
+      {% endfor %}
+    {% endif %}
+  </div>
+
+  {% block layout %}
+    <div class="app-shell">
+      <!-- Desktop / Tablet Sidebar -->
+      <aside class="sidebar" aria-label="Primary navigation">
+        <a href="{% url 'home' %}" class="brand-logo">
+          <span class="brand-mark"><i class="bi bi-stars"></i></span>
+          <span class="brand-text text-gradient">Lumina</span>
+        </a>
+
+        <nav class="sidebar-nav">
+          <a href="{% url 'home' %}" class="nav-link {% if active_nav == 'home' %}active{% endif %}">
+            <i class="bi {% if active_nav == 'home' %}bi-house-door-fill{% else %}bi-house-door{% endif %}"></i>
+            <span>Home</span>
+          </a>
+          <a href="{% url 'explore' %}" class="nav-link {% if active_nav == 'explore' %}active{% endif %}">
+            <i class="bi {% if active_nav == 'explore' %}bi-compass-fill{% else %}bi-compass{% endif %}"></i>
+            <span>Explore</span>
+          </a>
+          <a href="{% url 'create_post' %}" class="nav-link {% if active_nav == 'create' %}active{% endif %}">
+            <i class="bi {% if active_nav == 'create' %}bi-plus-square-fill{% else %}bi-plus-square{% endif %}"></i>
+            <span>Create Post</span>
+          </a>
+          <a href="{% url 'profile' request.user.username %}" class="nav-link {% if active_nav == 'profile' %}active{% endif %}">
+            <i class="bi {% if active_nav == 'profile' %}bi-person-fill{% else %}bi-person{% endif %}"></i>
+            <span>My Profile</span>
+          </a>
+          <a href="{% url 'followers' request.user.username %}" class="nav-link {% if active_nav == 'followers' %}active{% endif %}">
+            <i class="bi {% if active_nav == 'followers' %}bi-people-fill{% else %}bi-people{% endif %}"></i>
+            <span>Followers</span>
+          </a>
+          <a href="{% url 'following' request.user.username %}" class="nav-link {% if active_nav == 'following' %}active{% endif %}">
+            <i class="bi {% if active_nav == 'following' %}bi-person-check-fill{% else %}bi-person-check{% endif %}"></i>
+            <span>Following</span>
+          </a>
+        </nav>
+
+        <div class="sidebar-footer">
+          <a href="{% url 'profile' request.user.username %}" class="sidebar-user">
+            <img src="{{ request.user.profile.avatar_url }}" alt="{{ request.user.username }}" class="avatar avatar-sm">
+            <div class="sidebar-user-meta">
+              <strong>{{ request.user.profile.display_name }}</strong>
+              <span>@{{ request.user.username }}</span>
+            </div>
+          </a>
+          <form method="post" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="nav-link nav-logout">
+              <i class="bi bi-box-arrow-right"></i>
+              <span>Logout</span>
+            </button>
+          </form>
+        </div>
+      </aside>
+
+      <!-- Mobile Top Bar -->
+      <header class="mobile-topbar">
+        <a href="{% url 'home' %}" class="brand-logo">
+          <span class="brand-mark"><i class="bi bi-stars"></i></span>
+          <span class="text-gradient">Lumina</span>
+        </a>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <a href="{% url 'followers' request.user.username %}" class="icon-btn" title="Followers" aria-label="Followers">
+            <i class="bi bi-people"></i>
+          </a>
+          <form method="post" action="{% url 'logout' %}" style="margin:0;">
+            {% csrf_token %}
+            <button type="submit" class="icon-btn" title="Logout" aria-label="Logout">
+              <i class="bi bi-box-arrow-right"></i>
+            </button>
+          </form>
+        </div>
+      </header>
+
+      <!-- Main Page Content -->
+      <main class="main-content">
+        {% block content %}{% endblock %}
+      </main>
+
+      <!-- Mobile Bottom Navigation -->
+      <nav class="mobile-bottomnav" aria-label="Mobile navigation">
+        <a href="{% url 'home' %}" class="bottomnav-link {% if active_nav == 'home' %}active{% endif %}" aria-label="Home">
+          <i class="bi {% if active_nav == 'home' %}bi-house-door-fill{% else %}bi-house-door{% endif %}"></i>
+        </a>
+        <a href="{% url 'explore' %}" class="bottomnav-link {% if active_nav == 'explore' %}active{% endif %}" aria-label="Explore">
+          <i class="bi {% if active_nav == 'explore' %}bi-compass-fill{% else %}bi-compass{% endif %}"></i>
+        </a>
+        <a href="{% url 'create_post' %}" class="bottomnav-link {% if active_nav == 'create' %}active{% endif %}" aria-label="Create Post">
+          <i class="bi {% if active_nav == 'create' %}bi-plus-square-fill{% else %}bi-plus-square{% endif %}"></i>
+        </a>
+        <a href="{% url 'following' request.user.username %}" class="bottomnav-link {% if active_nav == 'following' %}active{% endif %}" aria-label="Following">
+          <i class="bi {% if active_nav == 'following' %}bi-person-check-fill{% else %}bi-person-check{% endif %}"></i>
+        </a>
+        <a href="{% url 'profile' request.user.username %}" class="bottomnav-link {% if active_nav == 'profile' %}active{% endif %}" aria-label="My Profile">
+          <img src="{{ request.user.profile.avatar_url }}" alt="{{ request.user.username }}" class="avatar avatar-xs">
+        </a>
+      </nav>
+    </div>
+
+    <!-- Reusable Delete Confirmation Modal -->
+    <div id="delete-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
+      <div class="modal-dialog">
+        <div class="empty-icon" style="background:var(--danger-bg);color:var(--danger);width:54px;height:54px;font-size:1.5rem;">
+          <i class="bi bi-trash3"></i>
+        </div>
+        <h3 id="delete-modal-title">Delete post?</h3>
+        <p id="delete-modal-text">This action cannot be undone.</p>
+        <div class="modal-actions">
+          <button type="button" id="delete-modal-cancel" class="btn btn-secondary">Cancel</button>
+          <form id="delete-modal-form" method="post" action="" style="margin:0;">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-danger">Delete</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  {% endblock %}
+
+  <script src="{% static 'js/main.js' %}"></script>
+</body>
+</html>

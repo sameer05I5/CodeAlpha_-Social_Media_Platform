@@ -1,0 +1,249 @@
+{% extends 'base.html' %}
+
+{% block title %}Home Feed — Lumina{% endblock %}
+
+{% block content %}
+<div class="feed-layout">
+  <!-- Center Feed Column -->
+  <section class="feed-column">
+    <div class="feed-header">
+      <div class="feed-tabs" role="tablist" aria-label="Feed filter">
+        <a href="{% url 'home' %}?feed=all" class="feed-tab {% if feed_mode != 'following' %}active{% endif %}">All Posts</a>
+        <a href="{% url 'home' %}?feed=following" class="feed-tab {% if feed_mode == 'following' %}active{% endif %}">Following</a>
+      </div>
+      <a href="{% url 'create_post' %}" class="btn btn-primary btn-sm">
+        <i class="bi bi-plus-lg"></i> New Post
+      </a>
+    </div>
+
+    {% for post in page_obj %}
+      <article class="post-card" id="post-{{ post.id }}">
+        <header class="post-header">
+          <div class="post-author">
+            <a href="{% url 'profile' post.author.username %}" class="avatar-ring">
+              <img src="{{ post.author.profile.avatar_url }}" alt="{{ post.author.username }}" class="avatar avatar-sm">
+            </a>
+            <div class="post-author-meta">
+              <a href="{% url 'profile' post.author.username %}" class="post-author-name">{{ post.author.username }}</a>
+              <span class="post-time">{{ post.created_at|timesince }} ago · {{ post.created_at|date:"M j, Y" }}</span>
+            </div>
+          </div>
+
+          <div class="post-menu-wrap">
+            <button type="button" class="icon-btn" data-dropdown-toggle="menu-post-{{ post.id }}" aria-label="Post options">
+              <i class="bi bi-three-dots"></i>
+            </button>
+            <div class="post-dropdown" id="menu-post-{{ post.id }}">
+              <a href="{% url 'post_detail' post.id %}" class="dropdown-item">
+                <i class="bi bi-eye"></i> View Post
+              </a>
+              {% if post.author == request.user %}
+                <a href="{% url 'edit_post' post.id %}" class="dropdown-item">
+                  <i class="bi bi-pencil-square"></i> Edit Post
+                </a>
+                <button type="button"
+                        class="dropdown-item danger"
+                        data-confirm-delete
+                        data-delete-url="{% url 'delete_post' post.id %}"
+                        data-delete-title="Delete this post?"
+                        data-delete-message="Your post and all of its likes and comments will be permanently deleted.">
+                  <i class="bi bi-trash3"></i> Delete Post
+                </button>
+              {% endif %}
+            </div>
+          </div>
+        </header>
+
+        <a href="{% url 'post_detail' post.id %}" class="post-media" style="display:block;">
+          {% if post.has_image %}
+            <img src="{{ post.image.url }}" alt="Post by {{ post.author.username }}" loading="lazy">
+          {% else %}
+            <div class="post-media-placeholder">
+              <i class="bi bi-image"></i>
+              <span>Image unavailable</span>
+            </div>
+          {% endif %}
+        </a>
+
+        <div class="post-body">
+          <div class="post-actions">
+            <div class="post-actions-left">
+              <button type="button"
+                      class="action-btn like-btn js-like-btn {% if post.is_liked %}liked{% endif %}"
+                      data-post-id="{{ post.id }}"
+                      data-like-url="{% url 'toggle_like' post.id %}"
+                      aria-pressed="{% if post.is_liked %}true{% else %}false{% endif %}"
+                      aria-label="Like post">
+                <i class="bi {% if post.is_liked %}bi-heart-fill{% else %}bi-heart{% endif %}"></i>
+              </button>
+              <button type="button"
+                      class="action-btn"
+                      data-focus-target="comment-input-{{ post.id }}"
+                      aria-label="Comment on post">
+                <i class="bi bi-chat"></i>
+                <span data-comment-count="{{ post.id }}">{{ post.comments_total }}</span>
+              </button>
+            </div>
+            <a href="{% url 'post_detail' post.id %}" class="icon-btn" title="Open post details" aria-label="Open post details">
+              <i class="bi bi-arrow-up-right-square"></i>
+            </a>
+          </div>
+
+          <div class="post-likes" data-like-count="{{ post.id }}">
+            {{ post.likes_total }} {% if post.likes_total == 1 %}like{% else %}likes{% endif %}
+          </div>
+
+          {% if post.caption %}
+            <p class="post-caption">
+              <a href="{% url 'profile' post.author.username %}" class="caption-author">{{ post.author.username }}</a>{{ post.caption }}
+            </p>
+          {% endif %}
+
+          {% if post.comments_total > 3 %}
+            <a href="{% url 'post_detail' post.id %}" class="view-comments-link">
+              View all <span data-comment-count="{{ post.id }}">{{ post.comments_total }}</span> comments
+            </a>
+          {% endif %}
+
+          <div class="comments-list" data-comments-list="{{ post.id }}">
+            {% for comment in post.recent_comments %}
+              <div class="comment-item" data-comment-id="{{ comment.id }}">
+                <div class="comment-content">
+                  <a href="{% url 'profile' comment.author.username %}" class="comment-author">{{ comment.author.username }}</a>{{ comment.text }}
+                  <span class="comment-meta">{{ comment.created_at|timesince }} ago</span>
+                </div>
+                {% if comment.author == request.user %}
+                  <button type="button"
+                          class="comment-delete-btn js-delete-comment-btn"
+                          data-delete-url="{% url 'delete_comment' comment.id %}"
+                          data-comment-id="{{ comment.id }}"
+                          data-post-id="{{ post.id }}"
+                          title="Delete comment"
+                          aria-label="Delete comment">
+                    <i class="bi bi-trash3"></i>
+                  </button>
+                {% endif %}
+              </div>
+            {% endfor %}
+          </div>
+
+          <form method="post" action="{% url 'add_comment' post.id %}" class="comment-form js-comment-form" data-post-id="{{ post.id }}">
+            {% csrf_token %}
+            <input type="text"
+                   name="text"
+                   id="comment-input-{{ post.id }}"
+                   class="comment-input"
+                   placeholder="Add a comment..."
+                   maxlength="1000"
+                   autocomplete="off"
+                   required>
+            <button type="submit" class="comment-submit">Post</button>
+          </form>
+        </div>
+      </article>
+    {% empty %}
+      <div class="empty-state">
+        <div class="empty-icon"><i class="bi bi-camera"></i></div>
+        {% if feed_mode == 'following' %}
+          <h3>Your Following feed is quiet</h3>
+          <p>Follow creators in Explore or publish your own post to start filling your feed.</p>
+          <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+            <a href="{% url 'explore' %}" class="btn btn-primary"><i class="bi bi-compass"></i> Explore People</a>
+            <a href="{% url 'create_post' %}" class="btn btn-secondary"><i class="bi bi-plus-lg"></i> Create Post</a>
+          </div>
+        {% else %}
+          <h3>No posts yet</h3>
+          <p>Be the first to share a photo and kick off the conversation on Lumina!</p>
+          <a href="{% url 'create_post' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Create First Post</a>
+        {% endif %}
+      </div>
+    {% endfor %}
+
+    {% if page_obj.has_other_pages %}
+      <nav class="pagination" aria-label="Feed pagination">
+        {% if page_obj.has_previous %}
+          <a href="?feed={{ feed_mode }}&page={{ page_obj.previous_page_number }}" class="page-link">
+            <i class="bi bi-chevron-left"></i>
+          </a>
+        {% else %}
+          <span class="page-link disabled"><i class="bi bi-chevron-left"></i></span>
+        {% endif %}
+
+        {% for num in page_obj.paginator.page_range %}
+          <a href="?feed={{ feed_mode }}&page={{ num }}" class="page-link {% if page_obj.number == num %}active{% endif %}">{{ num }}</a>
+        {% endfor %}
+
+        {% if page_obj.has_next %}
+          <a href="?feed={{ feed_mode }}&page={{ page_obj.next_page_number }}" class="page-link">
+            <i class="bi bi-chevron-right"></i>
+          </a>
+        {% else %}
+          <span class="page-link disabled"><i class="bi bi-chevron-right"></i></span>
+        {% endif %}
+      </nav>
+    {% endif %}
+  </section>
+
+  <!-- Right Sidebar Panel (Desktop) -->
+  <aside class="right-panel">
+    <div class="panel-card">
+      <div class="suggested-item">
+        <a href="{% url 'profile' request.user.username %}" class="avatar-ring">
+          <img src="{{ request.user.profile.avatar_url }}" alt="{{ request.user.username }}" class="avatar avatar-md">
+        </a>
+        <div class="suggested-info">
+          <a href="{% url 'profile' request.user.username %}">{{ request.user.username }}</a>
+          <span>{{ request.user.profile.display_name }}</span>
+        </div>
+        <a href="{% url 'edit_profile' %}" class="btn btn-soft btn-sm">Edit</a>
+      </div>
+      <div style="display:flex;justify-content:space-around;margin-top:16px;padding-top:14px;border-top:1px solid var(--border-subtle);text-align:center;">
+        <a href="{% url 'profile' request.user.username %}">
+          <strong class="fw-700">{{ request.user.profile.posts_count }}</strong>
+          <div class="text-muted" style="font-size:0.78rem;">Posts</div>
+        </a>
+        <a href="{% url 'followers' request.user.username %}">
+          <strong class="fw-700">{{ request.user.profile.followers_count }}</strong>
+          <div class="text-muted" style="font-size:0.78rem;">Followers</div>
+        </a>
+        <a href="{% url 'following' request.user.username %}">
+          <strong class="fw-700" data-current-following-count>{{ following_count }}</strong>
+          <div class="text-muted" style="font-size:0.78rem;">Following</div>
+        </a>
+      </div>
+    </div>
+
+    <div class="panel-card">
+      <div class="panel-header">
+        <h3>Suggested for you</h3>
+        <a href="{% url 'explore' %}">See all</a>
+      </div>
+      <div class="suggested-list">
+        {% for user_item in suggested_users %}
+          <div class="suggested-item">
+            <a href="{% url 'profile' user_item.username %}">
+              <img src="{{ user_item.profile.avatar_url }}" alt="{{ user_item.username }}" class="avatar avatar-sm">
+            </a>
+            <div class="suggested-info">
+              <a href="{% url 'profile' user_item.username %}">{{ user_item.username }}</a>
+              <span>{{ user_item.profile.display_name }}</span>
+            </div>
+            <button type="button"
+                    class="btn btn-primary btn-sm btn-follow js-follow-btn"
+                    data-username="{{ user_item.username }}"
+                    data-follow-url="{% url 'toggle_follow' user_item.username %}">
+              Follow
+            </button>
+          </div>
+        {% empty %}
+          <p class="text-muted" style="margin:0;font-size:0.86rem;">You're all caught up! Check Explore to discover more posts.</p>
+        {% endfor %}
+      </div>
+    </div>
+
+    <p class="text-muted" style="font-size:0.78rem;padding:0 6px;margin:0;">
+      Lumina · Built with Django, SQLite &amp; Vanilla JavaScript.
+    </p>
+  </aside>
+</div>
+{% endblock %}
